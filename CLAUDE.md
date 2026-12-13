@@ -66,6 +66,7 @@ src/main/java/san/investment/admin/
 
 ### Multi-Module Structure
 - This admin application depends on `investment-homepage-common:1.0` which must be installed in mavenLocal
+- Rebuild common first when entities change: `cd ../common && ./gradlew clean build publishToMavenLocal`
 - Shared entities are located in `san.investment.common.entity` package (from common module)
 - Shared components and utilities are in `san.investment.common` package
 - Shared constants (ApiConstants, ExceptionCode, etc.) are in the common module
@@ -441,6 +442,22 @@ When working with portfolio main functionality:
 - Use `data-id` for `portfolioMainNo` and `data-portfolio-no` for `portfolioNo` in table rows
 - DELETE endpoint: `/portfolio/main/{portfolioMainNo}`
 - PUT/POST endpoints: `/portfolio/main` with appropriate DTO structure
+
+## Production Infrastructure
+
+admin shares the production server with the front app. The full setup is documented in the front repository's `CLAUDE.md` ("Production Infrastructure" and "Change History"). In short:
+
+- Path: KT router → Synology NAS → Ubuntu container `WEB-NEW` → nginx (HTTPS termination) → admin `:8080`, front `:8090`
+- Domain: `https://admin.saninvestment.kr` (HTTP redirects to HTTPS)
+- TLS: Let's Encrypt certificate shared with the front domains, renewed daily by the DSM Task Scheduler task `certbot-renew`
+- nginx admin 443 block has `client_max_body_size 500M;` for uploads
+- Build: `JAVA_HOME=$(/usr/libexec/java_home -v 17) ./gradlew clean build -Pprofile=prod` (the default JDK on the dev machine is too new for Gradle 8.14)
+- Diagnose CORS/proxy issues: a login POST with `Origin: https://admin.saninvestment.kr` should return 401 (bad credentials), not 403; another origin should return 403
+
+**2026-12-12 HTTPS migration changes in this app**:
+- `server.forward-headers-strategy: native` — fixes the 403 on login POST over HTTPS
+- `auth.cookie.secure: true` in prod — `token` cookie (login, logout, expired token) is HTTPS-only
+- `company.output.url` → `https://saninvestment.kr/business/card/verify`
 
 ## Working Guidelines
 
