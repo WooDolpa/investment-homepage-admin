@@ -37,3 +37,6 @@ out/
 .vscode/
 
 logs
+
+### macOS ###
+.DS_Store
