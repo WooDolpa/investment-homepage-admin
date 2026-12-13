@@ -80,7 +80,9 @@ src/main/java/san/investment/admin/
   - Database: `MARIADB_URL`, `MARIADB_USERNAME`, `MARIADB_PASSWORD`
   - JWT: `JWT_SECRET_KEY` (used for token signing)
   - File Upload: `FILE_SAVE_URL` (base directory for uploaded files)
-  - External URL: `company.output.url` in `application.yml` (hardcoded per profile — `http://localhost:8090/business/card/verify` in local, `http://saninvestment.kr/business/card/verify` in prod)
+  - External URL: `company.output.url` in `application.yml` (hardcoded per profile — `http://localhost:8090/business/card/verify` in local, `https://saninvestment.kr/business/card/verify` in prod)
+  - Cookie: `auth.cookie.secure` — sets the `Secure` flag on the `token` cookie (`false` in local for plain-http dev, `true` in prod)
+  - Reverse proxy: `server.forward-headers-strategy: native` — production runs behind nginx, which terminates HTTPS and passes `X-Forwarded-Proto`/`X-Forwarded-For`; this makes the app see `https`, so CORS same-origin checks and redirects (`/login`) work. Removing it makes HTTPS login POSTs fail with 403 (Invalid CORS request)
 
 ### QueryDSL Setup
 - Generated Q-classes are placed in `src/main/generated`
@@ -117,7 +119,7 @@ Spring Data detects `RepositoryImpl` by naming convention and wires it automatic
    - User submits credentials to `/v1/auth/login`
    - AuthService validates against database (BCrypt)
    - JWT generated with 30-minute expiration containing loginId, id, adminName
-   - Token stored in HttpOnly cookie named `token`
+   - Token stored in HttpOnly cookie named `token` (`Secure` when `auth.cookie.secure=true`; logout and invalid-token cookie deletion use the same flag)
    - SecurityContext populated with authentication
 
 2. **Logout:**

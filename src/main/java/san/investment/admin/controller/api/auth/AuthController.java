@@ -4,6 +4,7 @@ import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -21,6 +22,10 @@ public class AuthController {
 
     private final AuthService authService;
 
+    // true 면 token 쿠키를 HTTPS 에서만 전송 (prod: true, local: false)
+    @Value("${auth.cookie.secure:false}")
+    private boolean cookieSecure;
+
     /**
      * 로그인
      *
@@ -34,6 +39,7 @@ public class AuthController {
         // 쿠키 저장
         Cookie cookie = new Cookie("token", loginResDto.getAccessToken());
         cookie.setHttpOnly(true);
+        cookie.setSecure(cookieSecure);
         cookie.setPath("/");
         response.addCookie(cookie);
 
@@ -50,6 +56,7 @@ public class AuthController {
         // 2. 쿠키 삭제 (token 쿠키를 만료시킴)
         Cookie cookie = new Cookie("token", null);
         cookie.setHttpOnly(true);
+        cookie.setSecure(cookieSecure);
         cookie.setPath("/");
         cookie.setMaxAge(0);  // 0으로 설정하면 즉시 만료
         response.addCookie(cookie);

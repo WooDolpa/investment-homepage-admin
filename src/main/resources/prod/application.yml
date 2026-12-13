@@ -1,3 +1,7 @@
+server:
+  # nginx(HTTPS 종료) 뒤에서 X-Forwarded-* 헤더로 원래 scheme/host 인식
+  forward-headers-strategy: native
+
 spring:
   datasource:
     hikari:
@@ -44,4 +48,9 @@ file:
 
 company:
   output:
-    url: http://saninvestment.kr/business/card/verify
+    url: https://saninvestment.kr/business/card/verify
+
+auth:
+  cookie:
+    # true 면 token 쿠키를 HTTPS 에서만 전송 (로컬 http 개발 환경은 false)
+    secure: true

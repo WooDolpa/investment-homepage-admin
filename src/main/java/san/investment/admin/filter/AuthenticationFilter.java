@@ -7,6 +7,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -42,6 +43,10 @@ public class AuthenticationFilter extends OncePerRequestFilter {
     private final CustomUserDetailService userDetailService;
     private final JWTUtil jwtUtil;
     private final AdminRepository adminRepository;
+
+    // true 면 token 쿠키를 HTTPS 에서만 전송 (prod: true, local: false)
+    @Value("${auth.cookie.secure:false}")
+    private boolean cookieSecure;
 
     // Token 이 필요없는 URL
     private final static List<String> NO_NEED_TOKEN_API = Arrays.asList(
@@ -85,6 +90,7 @@ public class AuthenticationFilter extends OncePerRequestFilter {
             // cookie 삭제
             Cookie expireCookie = new Cookie("token", null);
             expireCookie.setHttpOnly(true);
+            expireCookie.setSecure(cookieSecure);
             expireCookie.setPath("/");
             expireCookie.setMaxAge(0);
             response.addCookie(expireCookie);
